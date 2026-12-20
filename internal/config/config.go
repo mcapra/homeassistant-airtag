@@ -32,9 +32,9 @@ type FindMy struct {
 	DataDir      string          `yaml:"data_dir"`
 	Sources      []findmy.Source `yaml:"sources"`
 	PollInterval time.Duration   `yaml:"poll_interval"`
-	// KeepAppRunning launches FindMy.app in the background whenever it is
-	// not running; it only writes the cache files while open.
-	KeepAppRunning bool `yaml:"keep_app_running"`
+	// LaunchApp controls when the bridge opens FindMy.app, which only
+	// writes the cache files while it is open. See LaunchOnce etc.
+	LaunchApp LaunchMode `yaml:"launch_app"`
 	// RestartStaleAfter force-restarts FindMy.app when none of the watched
 	// files has changed for this long. 0 disables.
 	RestartStaleAfter time.Duration `yaml:"restart_stale_after"`
@@ -43,6 +43,19 @@ type FindMy struct {
 	Include []string `yaml:"include"`
 	Exclude []string `yaml:"exclude"`
 }
+
+// LaunchMode is the findmy.launch_app setting.
+type LaunchMode string
+
+const (
+	// LaunchOnce opens FindMy.app when the bridge starts if it isn't
+	// running, then leaves it alone: if the user quits it, it stays closed.
+	LaunchOnce LaunchMode = "once"
+	// LaunchAlways reopens FindMy.app whenever it isn't running.
+	LaunchAlways LaunchMode = "always"
+	// LaunchNever never opens FindMy.app; the user manages it.
+	LaunchNever LaunchMode = "never"
+)
 
 func Default() Config {
 	return Config{
@@ -55,7 +68,7 @@ func Default() Config {
 			DataDir:           "~/Library/Caches/com.apple.findmy.fmipcore",
 			Sources:           []findmy.Source{findmy.SourceItems},
 			PollInterval:      30 * time.Second,
-			KeepAppRunning:    true,
+			LaunchApp:         LaunchOnce,
 			RestartStaleAfter: 15 * time.Minute,
 		},
 		LogLevel: "info",
@@ -95,6 +108,11 @@ func (c Config) validate() error {
 		if s.FileName() == "" {
 			return fmt.Errorf("findmy.sources: unknown source %q (want items or devices)", s)
 		}
+	}
+	switch c.FindMy.LaunchApp {
+	case LaunchOnce, LaunchAlways, LaunchNever:
+	default:
+		return fmt.Errorf("findmy.launch_app: unknown value %q (want once, always or never)", c.FindMy.LaunchApp)
 	}
 	if c.MQTT.BaseTopic == "" || c.MQTT.DiscoveryPrefix == "" {
 		return fmt.Errorf("mqtt.base_topic and mqtt.discovery_prefix must not be empty")

@@ -19,7 +19,7 @@ func TestExampleConfig(t *testing.T) {
 	d := Default()
 	if c.FindMy.PollInterval != d.FindMy.PollInterval ||
 		c.FindMy.RestartStaleAfter != d.FindMy.RestartStaleAfter ||
-		c.FindMy.KeepAppRunning != d.FindMy.KeepAppRunning ||
+		c.FindMy.LaunchApp != d.FindMy.LaunchApp ||
 		len(c.FindMy.Sources) != 1 || c.FindMy.Sources[0] != findmy.SourceItems ||
 		c.MQTT.DiscoveryPrefix != d.MQTT.DiscoveryPrefix || c.MQTT.BaseTopic != d.MQTT.BaseTopic {
 		t.Errorf("example config does not match defaults:\n%+v\n%+v", c, d)
@@ -38,6 +38,9 @@ func TestLoadRejectsUnknownKeysAndSources(t *testing.T) {
 	}
 	if _, err := Load(write("findmy:\n  sources: [airtags]\n")); err == nil {
 		t.Error("expected error for unknown source")
+	}
+	if _, err := Load(write("findmy:\n  launch_app: sometimes\n")); err == nil {
+		t.Error("expected error for unknown launch_app")
 	}
 	c, err := Load(write("findmy:\n  poll_interval: 1m\n  sources: [items, devices]\n"))
 	if err != nil {

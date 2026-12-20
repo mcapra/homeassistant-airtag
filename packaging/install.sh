@@ -33,9 +33,26 @@ echo "Installing LaunchAgent $PLIST"
 mkdir -p "$(dirname "$PLIST")" "$HOME/Library/Logs"
 sed "s|__HOME__|$HOME|g" "$PLIST_SRC" > "$PLIST"
 
-# Reload: bootout fails harmlessly if it was not loaded.
-launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+# Reload. bootout fails harmlessly if the agent was not loaded, but it
+# finishes asynchronously: bootstrapping again too soon fails with
+# "Bootstrap failed: 5: Input/output error", so wait for it to be gone
+# and retry a few times.
+DOMAIN="gui/$(id -u)"
+launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
+i=0
+while launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1 && [ $i -lt 20 ]; do
+	sleep 0.5
+	i=$((i + 1))
+done
+i=0
+until launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null; do
+	i=$((i + 1))
+	if [ $i -ge 5 ]; then
+		echo "Could not load the LaunchAgent. Try: launchctl bootstrap $DOMAIN $PLIST" >&2
+		exit 1
+	fi
+	sleep 1
+done
 
 echo
 echo "findmy-mqtt is running. Logs: tail -f ~/Library/Logs/findmy-mqtt.log"

@@ -26,12 +26,18 @@ findmy:
   # rewrites them roughly once a minute while it is open.
   poll_interval: 30s
 
-  # Launch FindMy.app in the background whenever it is not running.
-  # The cache is only refreshed while the app is open.
-  keep_app_running: true
+  # FindMy.app only refreshes the cache while it is open. When should the
+  # bridge open it (in the background)?
+  #   once   - at startup, if it isn't already open. If you quit it later,
+  #            it stays closed (and locations stop updating) until you
+  #            reopen it or the bridge restarts, e.g. at next login.
+  #   always - whenever it isn't running. Best for an unattended Mac.
+  #   never  - never; you keep it open yourself.
+  launch_app: once
 
-  # Restart FindMy.app if none of the cache files has changed for this
-  # long (e.g. macOS App Nap throttled it). 0 disables.
+  # Restart FindMy.app if it is open but none of the cache files has
+  # changed for this long (e.g. macOS App Nap throttled it). A closed
+  # app is never reopened by this. 0 disables.
   restart_stale_after: 15m
 
   # Filter trackers by name (case-insensitive). An empty include list

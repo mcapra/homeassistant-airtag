@@ -38,8 +38,9 @@ FindMy.app keeps a JSON snapshot of your items in
 `~/Library/Caches/com.apple.findmy.fmipcore/Items.data` and rewrites it roughly once a minute
 **while the app is open**. `findmy-mqtt`:
 
-1. keeps FindMy.app running in the background (launching it with `open -g` if needed, and
-   restarting it if the cache stops updating, e.g. because macOS App Nap throttled it);
+1. opens FindMy.app in the background when it starts, if it isn't already open, and restarts
+   it if the cache stops updating (e.g. because macOS App Nap throttled it). If you quit
+   Find My, the bridge leaves it closed by default; see `launch_app` below;
 2. polls the cache files for changes (every 30 s by default);
 3. publishes Home Assistant [MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery)
    configs and a retained JSON state message for each item — only when something changed.
@@ -122,9 +123,9 @@ ones:
 | `mqtt.username` / `mqtt.password` | empty | Broker credentials. The password can also come from `FINDMY_MQTT_PASSWORD`. |
 | `findmy.sources` | `[items]` | `items` = AirTags, AirPods and other Find My accessories (`Items.data`). Add `devices` to also publish iPhones, iPads, Macs and Watches (`Devices.data`). |
 | `findmy.include` / `findmy.exclude` | empty | Only publish / never publish items with these names (case-insensitive). E.g. `exclude: ["Left Bud", "Right Bud", "Case"]`. |
-| `findmy.poll_interval` | `30s` | How often to check the cache for changes. |
-| `findmy.keep_app_running` | `true` | Launch FindMy.app whenever it isn't running. |
-| `findmy.restart_stale_after` | `15m` | Restart FindMy.app if the cache hasn't changed for this long. `0` disables. |
+| `findmy.poll_interval` | `30s` | How often to check the cache and publish changes. This doesn't make Find My refresh; it rewrites the cache about once a minute on its own while open. |
+| `findmy.launch_app` | `once` | When to open FindMy.app: `once` at startup (if you quit it, it stays closed until the bridge restarts, e.g. at next login), `always` whenever it isn't running (for an unattended Mac), or `never`. |
+| `findmy.restart_stale_after` | `15m` | Restart FindMy.app if it is open but the cache hasn't changed for this long. `0` disables. |
 
 After editing the config, restart the bridge:
 
@@ -185,7 +186,8 @@ an item.
 doesn't have Full Disk Access. Grant it as described in [Installation](#installation) step 4.
 If it was granted before an upgrade, remove the entry and add it again.
 
-**Locations never update / "Find My data is stale" in the log.** Open Find My on the Mac's
+**Locations never update.** If the log says *"FindMy.app is not running"*, Find My was
+closed; open it again (or set `launch_app: always`). If it says *"Find My data is stale"*, open Find My on the Mac's
 screen and confirm it shows current locations. Make sure the Mac isn't sleeping and that a user
 is logged in to the desktop. Check `ls -l ~/Library/Caches/com.apple.findmy.fmipcore/` — the
 `Items.data` timestamp should change about once a minute while FindMy.app is running.

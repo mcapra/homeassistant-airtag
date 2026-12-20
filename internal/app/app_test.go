@@ -24,6 +24,7 @@ type fakeApp struct {
 }
 
 func (f *fakeApp) Running() bool  { return f.running }
+func (f *fakeApp) quit()          { f.running = false }
 func (f *fakeApp) Launch() error  { f.launches++; f.running = true; return nil }
 func (f *fakeApp) Restart() error { f.restarts++; return nil }
 
@@ -156,5 +157,63 @@ func TestPermissionErrorDoesNotAdvance(t *testing.T) {
 	b.Tick()
 	if got := pub.take(); len(got) != 10 {
 		t.Fatalf("want 10 messages after access is granted, got %d", len(got))
+	}
+}
+
+func TestLaunchModes(t *testing.T) {
+	tests := []struct {
+		mode config.LaunchMode
+		// launches after: first tick (app closed), then user quits + tick
+		wantFirst, wantAfterQuit int
+	}{
+		{config.LaunchOnce, 1, 1},   // opened at start, user's quit respected
+		{config.LaunchAlways, 1, 2}, // reopened after quit
+		{config.LaunchNever, 0, 0},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.mode), func(t *testing.T) {
+			b, _, fa, _ := setup(t)
+			b.cfg.FindMy.LaunchApp = tt.mode
+
+			b.Tick()
+			if fa.launches != tt.wantFirst {
+				t.Fatalf("after first tick: %d launches, want %d", fa.launches, tt.wantFirst)
+			}
+			fa.quit()
+			b.Tick()
+			b.Tick()
+			if fa.launches != tt.wantAfterQuit {
+				t.Fatalf("after quit: %d launches, want %d", fa.launches, tt.wantAfterQuit)
+			}
+		})
+	}
+}
+
+func TestOnceDoesNotLaunchIfAlreadyRunning(t *testing.T) {
+	b, _, fa, _ := setup(t)
+	fa.running = true
+	b.Tick()
+	if fa.launches != 0 {
+		t.Fatalf("app was already open; got %d launches", fa.launches)
+	}
+}
+
+func TestStaleRestartSkipsClosedApp(t *testing.T) {
+	b, _, fa, dir := setup(t)
+	old := time.Now().Add(-time.Hour)
+	os.Chtimes(filepath.Join(dir, "Items.data"), old, old)
+	now := time.Now()
+	b.now = func() time.Time { return now }
+	b.lastRestart = now.Add(-time.Hour)
+
+	fa.running = true
+	b.Tick() // marks app as running
+	fa.restarts = 0
+	b.lastRestart = now.Add(-time.Hour)
+
+	fa.quit() // user closes Find My
+	b.Tick()
+	if fa.restarts != 0 || fa.launches != 0 {
+		t.Fatalf("closed app must stay closed: restarts=%d launches=%d", fa.restarts, fa.launches)
 	}
 }

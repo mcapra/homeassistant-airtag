@@ -46,6 +46,8 @@ type Bridge struct {
 	states        map[string][]byte           // tracker ID -> last state payload
 	trackers      map[string]findmy.Tracker   // tracker ID -> last seen tracker (for removal)
 	lastRestart   time.Time
+	started       bool        // the first tick has run (for LaunchOnce)
+	appRunning    bool        // FindMy.app was running at the last tick
 	permHintShown bool        // the Full Disk Access hint has been logged
 	resync        atomic.Bool // set on (re)connect: republish everything
 }
@@ -92,12 +94,7 @@ func (b *Bridge) Run(ctx context.Context) {
 
 // Tick performs one iteration of the loop.
 func (b *Bridge) Tick() {
-	if b.cfg.FindMy.KeepAppRunning && !b.app.Running() {
-		b.log.Info("FindMy.app is not running; launching it")
-		if err := b.app.Launch(); err != nil {
-			b.log.Error("launch FindMy.app", "err", err)
-		}
-	}
+	b.manageApp()
 
 	resync := b.resync.Swap(false)
 	if resync {
@@ -121,6 +118,32 @@ func (b *Bridge) Tick() {
 	b.restartIfStale(newest)
 }
 
+// manageApp opens FindMy.app according to findmy.launch_app and logs
+// when it is closed or reopened by someone else.
+func (b *Bridge) manageApp() {
+	mode := b.cfg.FindMy.LaunchApp
+	running := b.app.Running()
+	first := !b.started
+	b.started = true
+
+	if !running && (mode == config.LaunchAlways || (mode == config.LaunchOnce && first)) {
+		b.log.Info("FindMy.app is not running; launching it")
+		if err := b.app.Launch(); err != nil {
+			b.log.Error("launch FindMy.app", "err", err)
+		} else {
+			running = true
+		}
+	}
+
+	switch {
+	case !running && (first || b.appRunning):
+		b.log.Warn("FindMy.app is not running; locations will not update until it is opened")
+	case running && !first && !b.appRunning:
+		b.log.Info("FindMy.app is running again")
+	}
+	b.appRunning = running
+}
+
 // logSyncError logs a failed sync. macOS privacy protection (TCC) is the
 // most common cause when running as a LaunchAgent, so that case gets an
 // actionable message, shown once rather than on every tick.
@@ -136,8 +159,8 @@ func (b *Bridge) logSyncError(err error) {
 	b.permHintShown = true
 	exe, _ := os.Executable()
 	b.log.Error("macOS is blocking access to the Find My data. Grant Full Disk Access to this binary "+
-		"in System Settings > Privacy & Security > Full Disk Access, then restart it. "+
-		"Will keep retrying.", "binary", exe, "err", err)
+		"in System Settings > Privacy & Security > Full Disk Access (after an upgrade, remove "+
+		"and re-add it). No restart needed: it keeps retrying.", "binary", exe, "err", err)
 }
 
 // changedSources returns the sources whose file mtime differs from the last
@@ -226,7 +249,9 @@ func (b *Bridge) publishTracker(t findmy.Tracker) error {
 // rewriting its cache (e.g. it got App-Napped while in the background).
 func (b *Bridge) restartIfStale(newest time.Time) {
 	limit := b.cfg.FindMy.RestartStaleAfter
-	if limit <= 0 || !b.cfg.FindMy.KeepAppRunning || newest.IsZero() {
+	// Only ever restart an app that is running: if the user closed it (or
+	// launch_app is "never"), it stays closed.
+	if limit <= 0 || b.cfg.FindMy.LaunchApp == config.LaunchNever || newest.IsZero() || !b.appRunning {
 		return
 	}
 	now := b.now()
