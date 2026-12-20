@@ -1,0 +1,44 @@
+# findmy-mqtt configuration. Every key is optional except mqtt.broker;
+# the values shown are the defaults.
+
+mqtt:
+  # MQTT broker URL: tcp://host:1883, or ssl://host:8883 for TLS.
+  broker: tcp://192.168.1.10:1883
+  username: ""
+  # Can also be set with the FINDMY_MQTT_PASSWORD environment variable.
+  password: ""
+  client_id: findmy-mqtt
+  # Must match Home Assistant's MQTT discovery prefix.
+  discovery_prefix: homeassistant
+  # Prefix for this bridge's state and availability topics.
+  base_topic: findmy
+
+findmy:
+  # Where FindMy.app writes its (unencrypted, macOS <= 14.3) cache.
+  data_dir: ~/Library/Caches/com.apple.findmy.fmipcore
+
+  # Which cache files to publish:
+  #   items   - AirTags, AirPods, and other Find My network accessories
+  #   devices - iPhones, iPads, Macs, Apple Watches
+  sources: [items]
+
+  # How often to check the cache files for changes. FindMy.app itself
+  # rewrites them roughly once a minute while it is open.
+  poll_interval: 30s
+
+  # Launch FindMy.app in the background whenever it is not running.
+  # The cache is only refreshed while the app is open.
+  keep_app_running: true
+
+  # Restart FindMy.app if none of the cache files has changed for this
+  # long (e.g. macOS App Nap throttled it). 0 disables.
+  restart_stale_after: 15m
+
+  # Filter trackers by name (case-insensitive). An empty include list
+  # means everything; exclude always wins.
+  include: []
+  exclude: []
+  # exclude: ["Left Bud", "Right Bud", "Case"]
+
+# debug, info, warn or error
+log_level: info

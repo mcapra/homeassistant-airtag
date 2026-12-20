@@ -1,0 +1,44 @@
+[
+  {
+    "batteryStatus" : 1,
+    "capabilities" : 1,
+    "serialNumber" : "TESTSERIAL01",
+    "productIdentifier" : "AirTag",
+    "lostModeMetadata" : null,
+    "role" : { "name" : "Suitcase", "identifier" : 4, "emoji" : "🧳" },
+    "partInfo" : null,
+    "systemVersion" : "2.0.73",
+    "safeLocations" : [],
+    "identifier" : "0A1B2C3D-0000-4000-8000-000000000001",
+    "name" : "Test Carry-on",
+    "crowdSourcedLocation" : {
+      "latitude" : 45.0, "longitude" : -93.0, "positionType" : "crowdsourced",
+      "verticalAccuracy" : 0, "locationFinished" : true, "timeStamp" : 1766190000000,
+      "horizontalAccuracy" : 20, "altitude" : -1, "isOld" : false, "isInaccurate" : false, "floorLevel" : 0
+    },
+    "address" : {
+      "mapItemFullAddress" : "1 Test St, Testville, MN  55000",
+      "formattedAddressLines" : ["1 Test St", "Testville, MN  55000"]
+    },
+    "productType" : { "type" : "b389", "productInformation" : null },
+    "location" : {
+      "isInaccurate" : false, "floorLevel" : 0, "horizontalAccuracy" : 50, "altitude" : -1,
+      "timeStamp" : 1766180000000, "isOld" : false, "longitude" : -93.5,
+      "verticalAccuracy" : 0, "locationFinished" : true, "latitude" : 45.5, "positionType" : "crowdsourced"
+    },
+    "owner" : "test@example.com",
+    "isFirmwareUpdateMandatory" : false,
+    "groupIdentifier" : null,
+    "isAppleAudioAccessory" : false
+  },
+  {
+    "batteryStatus" : 3,
+    "identifier" : "0A1B2C3D-0000-4000-8000-000000000002",
+    "name" : "Left Bud",
+    "productType" : { "type" : "b688", "productInformation" : null },
+    "location" : null,
+    "crowdSourcedLocation" : null,
+    "address" : null,
+    "isAppleAudioAccessory" : true
+  }
+]

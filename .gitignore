@@ -32,3 +32,11 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Build output (GoReleaser writes to dist/)
+dist/
+/findmy-mqtt
+/findmy-mqtt-*
+
+# Local config (may contain MQTT credentials)
+/config.yaml

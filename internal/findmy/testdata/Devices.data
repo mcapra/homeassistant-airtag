@@ -1,0 +1,18 @@
+[
+  {
+    "passcodeLength" : 6,
+    "locationCapable" : true,
+    "batteryLevel" : 0.8799999952316284,
+    "batteryStatus" : "NotCharging",
+    "thisDevice" : false,
+    "id" : "abc/DEF+ghi123==",
+    "name" : "Test iPhone",
+    "deviceDisplayName" : "iPhone 15",
+    "modelDisplayName" : "iPhone",
+    "location" : {
+      "latitude" : 44.1, "longitude" : -92.1, "horizontalAccuracy" : 10,
+      "altitude" : 250, "timeStamp" : 1766190000000, "positionType" : "Wifi",
+      "isOld" : false, "isInaccurate" : false
+    }
+  }
+]
